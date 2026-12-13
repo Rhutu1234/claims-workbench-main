@@ -1,0 +1,151 @@
+<div class="drawer-content">
+  <header class="drawer-header">
+    <div><div class="overline">{{ title }}</div><h2 tabindex="-1">
+      @if (result(); as current) { {{ current.state === 'ready' ? current.data.detail.claim.title : 'Claim details' }} }
+    </h2></div>
+    <button type="button" class="icon-button close-button" aria-label="Close claim details" [disabled]="busy()" (click)="close()">
+      <lucide-icon [img]="icon.X" [size]="22"></lucide-icon>
+    </button>
+  </header>
+  <div class="drawer-tabs" role="group" aria-label="Claim sections">
+    @for (item of tabs; track item) {
+      <button type="button" [class.selected]="tab() === item" [attr.aria-pressed]="tab() === item"
+        [disabled]="busy()" (click)="select(item)">{{ item }}</button>
+    }
+  </div>
+  <div class="drawer-body" [attr.aria-busy]="busy()">
+    @if (error()) { <div class="notice error" role="alert">{{ error() }}</div> }
+    @if (notice()) { <div class="notice success" role="status">{{ notice() }}</div> }
+    @if (result(); as current) {
+      @if (current.state === 'loading') {
+        <div class="queue-state" role="status">Loading claim…</div>
+      } @else if (current.state === 'error') {
+        <div class="queue-state" role="alert"><p>{{ current.message }}</p><button class="secondary" type="button" (click)="reload()">Retry</button></div>
+      } @else {
+        @let details = current.data.detail;
+        @let claim = details.claim;
+        @switch (tab()) {
+          @case ('Overview') {
+            <div class="claim-snapshot">
+              <div><status-chip [status]="claim.status"></status-chip> @if (claim.priority === 'High') { <span class="priority-pill">High priority</span> }
+              </div>
+              @if (details.allowedStatuses.length) {
+                <button class="secondary" type="button" (click)="changeEditor('status', details)" [disabled]="busy()">Update status</button>
+              }
+            </div>
+            @if (editor() === 'status') {
+              <form class="inline-form" [formGroup]="statusForm" (ngSubmit)="saveStatus(details)">
+                <h3>Update status</h3>
+                <label>Next status<select formControlName="status" required><option value="">Select next status</option>
+                  @for (status of details.allowedStatuses; track status) { <option [value]="status">{{ labels[status] }}</option> }
+                </select></label>
+                @if (nextStatus() === 'Approved') {
+                  <label>Approved amount ({{ claim.currency }})<input type="number" formControlName="approvedAmount" min="0.01" step="0.01" required></label>
+                }
+                <label>{{ needsDecision() ? 'Decision note' : 'Remarks (optional)' }}
+                  <textarea formControlName="remarks" rows="3" maxlength="1000" [required]="needsDecision()"></textarea>
+                </label>
+                <div class="form-actions"><button class="secondary" type="button" (click)="cancelEditor()" [disabled]="busy()">Cancel</button>
+                  <button class="primary" type="submit" [disabled]="busy()">Save status</button></div>
+              </form>
+            }
+            <section class="detail-section">
+              <h3>Incident</h3>
+              <dl class="detail-grid">
+                <div><dt>Claim type</dt><dd>{{ claim.type }}</dd></div>
+                <div><dt>Incident date</dt><dd>{{ details.incidentDate | date:'MMM d, y':'UTC' }}</dd></div>
+                <div><dt>Market</dt><dd>{{ claim.market }} · {{ claim.currency }}</dd></div>
+                <div><dt>Repairer</dt><dd>{{ details.repairer || 'Unassigned' }}</dd></div>
+              </dl>
+              <p class="description">{{ details.description }}</p>
+            </section>
+            <section class="detail-section">
+              <h3>Claimant and policy</h3>
+              <dl class="detail-grid">
+                <div><dt>Claimant</dt><dd>{{ details.policy.claimant }}</dd></div>
+                <div><dt>Policy</dt><dd>{{ details.policy.number }}</dd></div>
+                <div><dt>Email</dt><dd>{{ details.policy.email }}</dd></div>
+                <div><dt>Contact</dt><dd>{{ details.policy.phone }}</dd></div>
+                <div><dt>Coverage dates</dt><dd>{{ details.policy.effectiveDate | date:'MMM d, y':'UTC' }} to {{ details.policy.expiryDate | date:'MMM d, y':'UTC' }}</dd></div>
+                <div><dt>Coverage limit</dt><dd>{{ format(details.policy.coverageLimit, claim.currency) }}</dd></div>
+              </dl>
+            </section>
+            <section class="detail-section">
+              <div class="detail-section-title"><h3>Financials</h3>
+                @if (claim.outstanding > 0) {
+                  <button class="secondary" type="button" (click)="changeEditor('payment', details)" [disabled]="busy()">Record payment</button>
+                }
+              </div>
+              <dl class="detail-grid financials">
+                <div><dt>Claimed</dt><dd>{{ format(claim.claimedAmount, claim.currency) }}</dd></div>
+                <div><dt>Approved</dt><dd>{{ format(details.approvedAmount, claim.currency) }}</dd></div>
+                <div><dt>Paid</dt><dd>{{ format(details.paidAmount, claim.currency) }}</dd></div>
+                <div><dt>Outstanding</dt><dd>{{ format(claim.outstanding, claim.currency) }}</dd></div>
+              </dl>
+              @if (editor() === 'payment') {
+                <form class="inline-form" [formGroup]="paymentForm" (ngSubmit)="savePayment(details)">
+                  <label>Payment amount ({{ claim.currency }})<input type="number" formControlName="amount" min="0.01" step="0.01" required></label>
+                  <label>Reference (optional)<input formControlName="reference" maxlength="120"></label>
+                  <div class="form-actions"><button class="secondary" type="button" (click)="cancelEditor()" [disabled]="busy()">Cancel</button>
+                    <button class="primary" type="submit" [disabled]="busy()">Save payment</button></div>
+                </form>
+              }
+            </section>
+          }
+          @case ('Activity') {
+            <section class="detail-section">
+              <h3>Claim activity</h3>
+              <ol class="timeline">
+                @for (entry of current.data.events; track entry.id) {
+                  <li><div class="timeline-dot"><lucide-icon [img]="icon.Clock3" [size]="16"></lucide-icon></div>
+                    <div><strong>
+                      @if (entry.fromStatus && entry.toStatus) { {{ labels[entry.fromStatus] }} → {{ labels[entry.toStatus] }} }
+                      @else { {{ entry.title }} }
+                    </strong><span>{{ entry.changedAt | date:'MMM d, y, h:mm a' }} · {{ entry.changedBy }}</span>
+                    @if (entry.amount !== null) { <p>{{ format(entry.amount, claim.currency) }}</p> }
+                    @if (entry.remarks) { <p>{{ entry.remarks }}</p> }</div>
+                  </li>
+                }
+              </ol>
+            </section>
+          }
+          @case ('Documents') {
+            <section class="detail-section">
+              <div class="detail-section-title"><h3>Claim documents</h3>
+                <input #uploadInput hidden type="file" accept=".pdf,.png,.jpg,.jpeg" (change)="upload(uploadInput)">
+                <button class="secondary" type="button" (click)="uploadInput.click()" [disabled]="busy()">
+                  <lucide-icon [img]="icon.FilePlus" [size]="16"></lucide-icon>Attach document</button>
+              </div>
+              <p class="description">PDF, PNG, or JPEG up to 5 MB.</p>
+              @for (document of current.data.documents; track document.id) {
+                <a class="document-row" [href]="documentUrl(document.id)" [attr.aria-label]="'Download ' + document.name">
+                  <lucide-icon [img]="icon.FileText" [size]="20"></lucide-icon><span><strong>{{ document.name }}</strong>
+                  <small>{{ size(document.sizeBytes) }} · {{ document.uploadedAt | date:'MMM d, y' }}</small></span>
+                  <lucide-icon [img]="icon.ArrowDownToLine" [size]="19"></lucide-icon>
+                </a>
+              } @empty { <div class="drawer-empty">No documents attached.</div> }
+            </section>
+          }
+          @case ('Repairer') {
+            <section class="detail-section">
+              <h3>{{ details.repairer || 'No repairer assigned' }}</h3>
+              @if (details.repairer && claim.status !== 'Declined' && claim.status !== 'Closed') {
+                <p class="description">Messages stay in the local outbox for this demo.</p>
+                <form class="inline-form" [formGroup]="messageForm" (ngSubmit)="queue()">
+                  <label>Subject<input formControlName="subject" maxlength="120" required></label>
+                  <label>Message<textarea formControlName="body" rows="4" maxlength="2000" required></textarea></label>
+                  <div class="form-actions"><button class="primary" type="submit" [disabled]="busy()">
+                    <lucide-icon [img]="icon.Send" [size]="16"></lucide-icon>Queue message</button></div>
+                </form>
+              }
+              @for (message of current.data.messages; track message.id) {
+                <div class="message-row"><strong>{{ message.subject }}</strong>
+                  <small>{{ message.status }} · {{ message.createdAt | date:'MMM d, y, h:mm a' }}</small><p>{{ message.body }}</p></div>
+              } @empty { <div class="drawer-empty">No repairer messages.</div> }
+            </section>
+          }
+        }
+      }
+    }
+  </div>
+</div>

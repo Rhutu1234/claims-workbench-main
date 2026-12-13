@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.angular/
+**/wwwroot/
+TestResults/
+.env
+.env.*
+!.env.example

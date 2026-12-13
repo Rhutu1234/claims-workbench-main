@@ -1,0 +1,178 @@
+<div class="workspace">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark"><lucide-icon [img]="icon.ShieldCheck" [size]="22"></lucide-icon></span>
+      <div><strong>ProtectYou</strong><span>Insurance</span></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-title">Claims workspace</div>
+      <nav aria-label="Claim queues">
+        @for (item of nav; track item.label) {
+          <button type="button" class="nav-item" (click)="selectQueue(item.status, item.priority)"
+            [class.active]="filters().status === item.status && filters().priority === item.priority"
+            [attr.aria-pressed]="filters().status === item.status && filters().priority === item.priority">
+            <lucide-icon [img]="item.icon" [size]="17"></lucide-icon><span>{{ item.label }}</span>
+          </button>
+        }
+      </nav>
+    </div>
+    <div class="sidebar-footer">
+      <div class="avatar">DA</div><div><strong>Demo adjuster</strong><span>Claims operations</span></div>
+    </div>
+  </aside>
+
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="breadcrumbs"><span>Operations</span><lucide-icon [img]="icon.ChevronRight" [size]="14"></lucide-icon><strong>Claims</strong></div>
+      <span class="demo-label"><span></span>Demo workspace</span>
+    </header>
+    <main>
+      <section class="heading">
+        <div>
+          <h1>Claims Workbench</h1>
+          <p>Review claims and manage your caseload across markets.</p>
+        </div>
+        <div class="heading-actions">
+          <label class="select-wrap market-select">
+            <lucide-icon [img]="icon.Globe2" [size]="17"></lucide-icon>
+            <select aria-label="Market" [value]="filters().market" (change)="update('market', $any($event.target).value)">
+              <option value="">All markets</option>
+              @if (markets(); as available) {
+                @if (available.state === 'ready') {
+                  @for (market of available.data; track market.code) {
+                    <option [value]="market.code" [selected]="filters().market === market.code">{{ market.name }}</option>
+                  }
+                }
+              }
+            </select>
+            <lucide-icon class="select-arrow" [img]="icon.ChevronDown" [size]="15"></lucide-icon>
+          </label>
+          <button type="button" class="primary" (click)="create()"><lucide-icon [img]="icon.Plus" [size]="18"></lucide-icon>New claim</button>
+        </div>
+      </section>
+
+      @if (summary(); as metrics) {
+        @if (metrics.state === 'error') {
+          <div class="notice" role="alert">{{ metrics.message }} <button class="text-button" type="button" (click)="reload()">Retry summary</button></div>
+        }
+        <section class="metric-grid" aria-label="Claims summary" [attr.aria-busy]="metrics.state === 'loading'">
+          <article class="metric">
+            <div class="metric-top"><span class="metric-icon ink"><lucide-icon [img]="icon.ClipboardList" [size]="20"></lucide-icon></span><span>Total claims</span></div>
+            <strong>{{ metrics.state === 'ready' ? metrics.data.total : '—' }}</strong>
+            <p>All claims in view</p>
+          </article>
+          <article class="metric">
+            <div class="metric-top"><span class="metric-icon blue"><lucide-icon [img]="icon.BriefcaseBusiness" [size]="20"></lucide-icon></span><span>Open claims</span></div>
+            <strong>{{ metrics.state === 'ready' ? metrics.data.open : '—' }}</strong>
+            <p>{{ metrics.state === 'ready' ? metrics.data.highPriority + ' high priority' : 'Active caseload' }}</p>
+          </article>
+          <article class="metric">
+            <div class="metric-top"><span class="metric-icon amber"><lucide-icon [img]="icon.Clock3" [size]="20"></lucide-icon></span><span>Awaiting repairer</span></div>
+            <strong>{{ metrics.state === 'ready' ? metrics.data.awaitingRepairer : '—' }}</strong>
+            <p>Pending partner response</p>
+          </article>
+          <article class="metric exposure-card">
+            <div class="metric-top"><span class="metric-icon green"><lucide-icon [img]="icon.Wallet" [size]="20"></lucide-icon></span><span>Outstanding exposure</span></div>
+            @if (metrics.state === 'ready') {
+              @if (metrics.data.outstanding.length === 1) {
+                <strong class="amount-metric">{{ format(metrics.data.outstanding[0].amount, metrics.data.outstanding[0].currency) }}</strong>
+              } @else {
+                <button type="button" class="exposure-toggle" (click)="exposureOpen.set(!exposureOpen())" [attr.aria-expanded]="exposureOpen()">
+                  By currency <lucide-icon [img]="icon.ChevronDown" [size]="16"></lucide-icon>
+                </button>
+                @if (exposureOpen()) {
+                  <div class="exposure-popover">
+                    @for (exposure of metrics.data.outstanding; track exposure.currency) {
+                      <div><span>{{ exposure.currency }}</span><strong>{{ exposure.amount.toLocaleString('en-US') }}</strong></div>
+                    }
+                  </div>
+                }
+              }
+            } @else { <strong>—</strong> }
+            <p>Approved amounts less payments</p>
+          </article>
+        </section>
+      }
+
+      <section class="queue" aria-labelledby="queue-title">
+        <div class="queue-head">
+          <div><h2 id="queue-title">Claims queue</h2><p>Search, filter, and open a claim to review its details.</p></div>
+          <span class="queue-date">{{ today | date:'EEE, MMM d' }}</span>
+        </div>
+        <div class="toolbar">
+          <label class="search-input">
+            <lucide-icon [img]="icon.Search" [size]="18"></lucide-icon>
+            <input type="search" aria-label="Search claims" placeholder="Search claim, claimant, or policy" maxlength="160"
+              [value]="filters().search" (input)="update('search', $any($event.target).value)">
+          </label>
+          <div class="filter-group">
+            <label class="select-wrap">
+              <lucide-icon [img]="icon.ListFilter" [size]="16"></lucide-icon>
+              <select aria-label="Status" [value]="filters().status" (change)="update('status', $any($event.target).value)">
+                <option value="">All statuses</option>
+                @for (status of statuses; track status) { <option [value]="status">{{ labels[status] }}</option> }
+              </select>
+              <lucide-icon class="select-arrow" [img]="icon.ChevronDown" [size]="14"></lucide-icon>
+            </label>
+            <label class="select-wrap">
+              <select aria-label="Claim type" [value]="filters().type" (change)="update('type', $any($event.target).value)">
+                <option value="">All types</option><option value="Motor">Motor</option><option value="Property">Property</option>
+              </select>
+              <lucide-icon class="select-arrow" [img]="icon.ChevronDown" [size]="14"></lucide-icon>
+            </label>
+            @if (filters().search || filters().status || filters().type || filters().priority) {
+              <button class="text-button clear" type="button" (click)="clear()">Clear filters</button>
+            }
+          </div>
+        </div>
+        @if (claims(); as result) {
+          @if (result.state === 'loading') {
+            <div class="queue-state" role="status">Loading claims…</div>
+          } @else if (result.state === 'error') {
+            <div class="queue-state" role="alert"><p>{{ result.message }}</p><button type="button" class="secondary" (click)="reload()">Retry</button></div>
+          } @else {
+            <div class="table-scroll" role="region" aria-label="Claim results" tabindex="0">
+              <table>
+                <thead><tr><th scope="col">Claim</th><th scope="col">Claimant</th><th scope="col">Type</th>
+                  <th scope="col">Status</th><th scope="col">Claimed amount</th>
+                  <th scope="col" aria-sort="descending"><span class="sorted">Updated <lucide-icon [img]="icon.ArrowDown" [size]="12"></lucide-icon></span></th>
+                  <th scope="col"><span class="sr-only">Open claim</span></th></tr></thead>
+                <tbody>
+                  @for (row of result.data.items; track row.id) {
+                    <tr (click)="open(row)">
+                      <td><div class="claim-cell"><span class="claim-id">{{ row.number }}</span>
+                        @if (row.priority === 'High') { <span class="priority-pill">High</span> }
+                        <span class="cell-sub title-sub">{{ row.title }}</span></div></td>
+                      <td><span class="person">{{ row.claimant }}</span><span class="cell-sub">{{ marketName(row.market) }}</span></td>
+                      <td><span class="type-cell"><lucide-icon [img]="row.type === 'Motor' ? icon.CarFront : icon.House" [size]="16"></lucide-icon>{{ row.type }}</span></td>
+                      <td><status-chip [status]="row.status"></status-chip></td>
+                      <td class="table-amount">{{ format(row.claimedAmount, row.currency) }}</td>
+                      <td class="date-cell">{{ row.updatedAt | date:'MMM d, y' }}</td>
+                      <td class="open-col"><button type="button" class="icon-button open-row" [attr.aria-label]="'Open ' + row.number"
+                        (click)="$event.stopPropagation(); open(row)"><lucide-icon [img]="icon.ChevronRight" [size]="18"></lucide-icon></button></td>
+                    </tr>
+                  } @empty {
+                    <tr class="empty-row"><td colspan="7"><div class="queue-state"><p>No claims match these filters.</p>
+                      <button type="button" class="text-button" (click)="clear(); update('market', '')">Clear all filters</button></div></td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="queue-footer">
+              <span aria-live="polite">@if (result.data.total) {
+                {{ (result.data.page - 1) * result.data.pageSize + 1 }}–{{ lastItem(result.data.page, result.data.pageSize, result.data.total) }} of {{ result.data.total }} claims
+              } @else { 0 claims }</span>
+              <div class="pagination">
+                <button type="button" class="icon-button" aria-label="Previous page" [disabled]="result.data.page <= 1"
+                  (click)="page(result.data.page - 1)"><lucide-icon [img]="icon.ChevronLeft" [size]="17"></lucide-icon></button>
+                <span>{{ result.data.page }}</span>
+                <button type="button" class="icon-button" aria-label="Next page" [disabled]="result.data.page * result.data.pageSize >= result.data.total"
+                  (click)="page(result.data.page + 1)"><lucide-icon [img]="icon.ChevronRight" [size]="17"></lucide-icon></button>
+              </div>
+            </div>
+          }
+        }
+      </section>
+    </main>
+  </div>
+</div>
