@@ -16,7 +16,7 @@ public sealed record Market(string Code, string Name, string Currency)
 
 public sealed class Claimant
 {
-    public int Id { get; init; }
+    public long Id { get; init; }
     public required string FullName { get; init; }
     public required string Email { get; init; }
     public required string Phone { get; init; }
@@ -24,7 +24,7 @@ public sealed class Claimant
 
 public sealed class Policy
 {
-    public int Id { get; init; }
+    public long Id { get; init; }
     public required string Number { get; init; }
     public required Claimant Claimant { get; init; }
     public required string MarketCode { get; init; }
@@ -37,8 +37,7 @@ public sealed class Policy
 public sealed class Claim
 {
     private Claim() { }
-
-    public Guid Id { get; private set; }
+    public long Id { get; private set; }
     public string Number { get; private set; } = null!;
     public Policy Policy { get; private set; } = null!;
     public string Title { get; private set; } = null!;
@@ -60,7 +59,7 @@ public sealed class Claim
     public decimal Outstanding => Status == ClaimStatus.Approved ? Math.Max(ApprovedAmount - PaidAmount, 0) : 0;
 
     public static Claim Submit(Policy policy, string title, string description, DateOnly incidentDate,
-        decimal claimedAmount, Priority priority, string? repairer, DateTimeOffset now, string? seedNumber = null)
+        decimal claimedAmount, Priority priority, string? repairer, DateTimeOffset now)
     {
         if (incidentDate < policy.EffectiveDate || incidentDate > policy.ExpiryDate)
             throw new ClaimRuleException("The incident date must fall within the policy dates.");
@@ -69,10 +68,9 @@ public sealed class Claim
         if (!ValidMoney(claimedAmount) || claimedAmount == 0)
             throw new ClaimRuleException("Enter a positive claim amount with at most two decimal places.");
         if (!Enum.IsDefined(priority)) throw new ClaimRuleException("Select a claim priority.");
-        var id = Guid.NewGuid();
         var claim = new Claim
         {
-            Id = id, Number = seedNumber ?? "CLM-" + id.ToString("N")[..12].ToUpperInvariant(), Policy = policy,
+            Number = "CLM-" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(), Policy = policy,
             Title = title, Description = description, IncidentDate = incidentDate, ClaimedAmount = claimedAmount,
             Priority = priority, Status = ClaimStatus.Submitted, Repairer = repairer, CreatedAt = now, UpdatedAt = now
         };
@@ -155,7 +153,7 @@ public sealed class Claim
 public sealed class ClaimEvent
 {
     public long Id { get; init; }
-    public Guid ClaimId { get; init; }
+    public long ClaimId { get; init; }
     public required string Kind { get; init; }
     public required string Title { get; init; }
     public string? Remarks { get; init; }
@@ -169,7 +167,7 @@ public sealed class ClaimEvent
 public sealed class ClaimDocument
 {
     public long Id { get; init; }
-    public Guid ClaimId { get; init; }
+    public long ClaimId { get; init; }
     public required string Name { get; init; }
     public required string ContentType { get; init; }
     public required byte[] Contents { get; init; }
@@ -180,7 +178,7 @@ public sealed class ClaimDocument
 public sealed class RepairerMessage
 {
     public long Id { get; init; }
-    public Guid ClaimId { get; init; }
+    public long ClaimId { get; init; }
     public required string Recipient { get; init; }
     public required string Subject { get; init; }
     public required string Body { get; init; }

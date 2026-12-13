@@ -49,27 +49,27 @@ public sealed class ClaimsRepository(ClaimsDbContext db) : IClaimsRepository
         (await db.Policies.AsNoTracking().Include(policy => policy.Claimant).OrderBy(policy => policy.Number).ToListAsync(cancellation))
             .Select(ClaimsService.PolicyDetails).ToList();
 
-    public Task<Policy?> FindPolicyAsync(int id, CancellationToken cancellation) =>
+    public Task<Policy?> FindPolicyAsync(long id, CancellationToken cancellation) =>
         db.Policies.Include(policy => policy.Claimant).SingleOrDefaultAsync(policy => policy.Id == id, cancellation);
 
-    public Task<Claim?> FindAsync(Guid id, CancellationToken cancellation) =>
+    public Task<Claim?> FindAsync(long id, CancellationToken cancellation) =>
         WithPolicy.SingleOrDefaultAsync(claim => claim.Id == id, cancellation);
 
-    public async Task<IReadOnlyList<HistoryItem>> HistoryAsync(Guid id, CancellationToken cancellation) =>
+    public async Task<IReadOnlyList<HistoryItem>> HistoryAsync(long id, CancellationToken cancellation) =>
         await db.History.AsNoTracking().Where(item => item.ClaimId == id)
             .OrderByDescending(item => item.Id)
             .Select(item => new HistoryItem(item.Id, item.Kind, item.Title, item.Remarks, item.ChangedBy, item.ChangedAt,
                 item.FromStatus, item.ToStatus, item.Amount)).ToListAsync(cancellation);
 
-    public async Task<IReadOnlyList<DocumentItem>> DocumentsAsync(Guid id, CancellationToken cancellation) =>
+    public async Task<IReadOnlyList<DocumentItem>> DocumentsAsync(long id, CancellationToken cancellation) =>
         await db.Documents.AsNoTracking().Where(item => item.ClaimId == id).OrderByDescending(item => item.Id)
             .Select(item => new DocumentItem(item.Id, item.Name, item.ContentType, item.SizeBytes, item.UploadedAt))
             .ToListAsync(cancellation);
 
-    public Task<ClaimDocument?> DownloadAsync(Guid id, long documentId, CancellationToken cancellation) =>
+    public Task<ClaimDocument?> DownloadAsync(long id, long documentId, CancellationToken cancellation) =>
         db.Documents.AsNoTracking().SingleOrDefaultAsync(item => item.ClaimId == id && item.Id == documentId, cancellation);
 
-    public async Task<IReadOnlyList<MessageItem>> MessagesAsync(Guid id, CancellationToken cancellation) =>
+    public async Task<IReadOnlyList<MessageItem>> MessagesAsync(long id, CancellationToken cancellation) =>
         await db.Messages.AsNoTracking().Where(item => item.ClaimId == id).OrderByDescending(item => item.Id)
             .Select(item => new MessageItem(item.Id, item.Recipient, item.Subject, item.Body, item.CreatedAt, "Queued locally"))
             .ToListAsync(cancellation);

@@ -108,7 +108,7 @@ dotnet test
 npm --prefix client run build
 ```
 
-See the [walkthrough](docs/walkthrough.md) and [AI working journal](AI_JOURNAL.md).
+See the [walkthrough](docs/walkthrough.md) and [AI working journal](AI_Working_JOURNAL.md).
 
 ## What I'd Tackle Next
 

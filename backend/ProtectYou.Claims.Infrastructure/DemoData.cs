@@ -66,7 +66,7 @@ public static class DemoData
             };
             var opened = sample.Status == Submitted ? updated : updated.AddDays(-3);
             var claim = Claim.Submit(policy, sample.Title, sample.Description, loss, sample.Amount, sample.Priority,
-                sample.Repairer, opened, $"CLM-{1042 - index}");
+                sample.Repairer, opened);
             if (sample.Status != Submitted)
                 claim.ChangeStatus(UnderReview, "Intake details reviewed.", null,
                     sample.Status == UnderReview ? updated : updated.AddDays(-2));

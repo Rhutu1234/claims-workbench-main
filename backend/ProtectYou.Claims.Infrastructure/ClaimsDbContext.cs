@@ -33,9 +33,8 @@ public sealed class ClaimsDbContext(DbContextOptions<ClaimsDbContext> options) :
             entity.ToTable(table => table.HasCheckConstraint("CK_Claims_Amounts",
                 "[ClaimedAmount] > 0 AND [ApprovedAmount] >= 0 AND [ApprovedAmount] <= [ClaimedAmount] " +
                 "AND [PaidAmount] >= 0 AND [PaidAmount] <= [ApprovedAmount]"));
-            entity.Property(item => item.Id).ValueGeneratedNever();
             entity.HasIndex(item => item.Number).IsUnique();
-            entity.HasIndex(item => new { item.UpdatedAt, item.Id });
+            entity.HasIndex(item => new { item.UpdatedAt });
             entity.Property(item => item.Number).HasMaxLength(30);
             entity.Property(item => item.Title).HasMaxLength(120);
             entity.Property(item => item.Description).HasMaxLength(2500);

@@ -15,6 +15,14 @@ public sealed class WorkflowTests
     };
 
     [Fact]
+    public void NewClaimUsesGuidDerivedNumberAndLeavesLongIdForDatabaseGeneration()
+    {
+        var claim = Create();
+        Assert.Matches("^CLM-[0-9A-F]{12}$", claim.Number);
+        Assert.Equal(0L, claim.Id);
+    }
+
+    [Fact]
     public void StatusChangeRecordsBothStatusesAndRemarks()
     {
         var claim = Create();

@@ -7,7 +7,7 @@ export type ClaimType = 'Motor' | 'Property';
 export type Priority = 'Normal' | 'High';
 export interface Market { code: string; name: string; currency: string }
 export interface Row {
-  id: string; number: string; title: string; type: ClaimType; status: Status; priority: Priority;
+  id: number; number: string; title: string; type: ClaimType; status: Status; priority: Priority;
   claimant: string; market: string; currency: string; claimedAmount: number; outstanding: number; updatedAt: string;
 }
 export interface ClaimPage { items: Row[]; total: number; page: number; pageSize: number }
@@ -50,25 +50,25 @@ export class ClaimsApi {
     for (const [key, value] of Object.entries(filter)) if (value) params = params.set(key, value);
     return this.http.get<ClaimPage>('/api/claims', { params });
   }
-  details(id: string) { return this.http.get<Details>(this.url(id)); }
+  details(id: number) { return this.http.get<Details>(this.url(id)); }
   create(claim: NewClaim) { return this.http.post<Details>('/api/claims', claim); }
-  status(id: string, update: StatusChange) { return this.http.patch<Details>(this.url(id, '/status'), update); }
-  payment(id: string, rowVersion: string, amount: number, reference: string) {
+  status(id: number, update: StatusChange) { return this.http.patch<Details>(this.url(id, '/status'), update); }
+  payment(id: number, rowVersion: string, amount: number, reference: string) {
     return this.http.post<Details>(this.url(id, '/payments'), { rowVersion, amount, reference });
   }
-  history(id: string) { return this.http.get<History[]>(this.url(id, '/history')); }
-  documents(id: string) { return this.http.get<ClaimDocument[]>(this.url(id, '/documents')); }
-  upload(id: string, file: File) {
+  history(id: number) { return this.http.get<History[]>(this.url(id, '/history')); }
+  documents(id: number) { return this.http.get<ClaimDocument[]>(this.url(id, '/documents')); }
+  upload(id: number, file: File) {
     const form = new FormData();
     form.append('file', file);
     return this.http.post<ClaimDocument>(this.url(id, '/documents'), form);
   }
-  downloadUrl(id: string, document: number) { return this.url(id, '/documents/' + document); }
-  messages(id: string) { return this.http.get<Message[]>(this.url(id, '/messages')); }
-  message(id: string, subject: string, body: string) {
+  downloadUrl(id: number, document: number) { return this.url(id, '/documents/' + document); }
+  messages(id: number) { return this.http.get<Message[]>(this.url(id, '/messages')); }
+  message(id: number, subject: string, body: string) {
     return this.http.post<Message>(this.url(id, '/messages'), { subject, body });
   }
-  private url(id: string, endpoint = '') { return '/api/claims/' + encodeURIComponent(id) + endpoint; }
+  private url(id: number, endpoint = '') { return '/api/claims/' + encodeURIComponent(String(id)) + endpoint; }
 }
 
 export function errorText(error: unknown): string {

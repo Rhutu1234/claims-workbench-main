@@ -10,7 +10,7 @@ public sealed class ClaimsService(IClaimsRepository repository, TimeProvider clo
         repository.SummaryAsync(MarketCode(market), cancellation);
     public Task<IReadOnlyList<PolicyOption>> PoliciesAsync(CancellationToken cancellation) =>
         repository.PoliciesAsync(cancellation);
-    public async Task<ClaimDetails> DetailsAsync(Guid id, CancellationToken cancellation) =>
+    public async Task<ClaimDetails> DetailsAsync(long id, CancellationToken cancellation) =>
         Details(await ClaimAsync(id, cancellation));
 
     public async Task<ClaimDetails> SubmitAsync(CreateClaim request, CancellationToken cancellation)
@@ -24,7 +24,7 @@ public sealed class ClaimsService(IClaimsRepository repository, TimeProvider clo
         return Details(claim);
     }
 
-    public async Task<ClaimDetails> UpdateAsync(Guid id, StatusChange request, CancellationToken cancellation)
+    public async Task<ClaimDetails> UpdateAsync(long id, StatusChange request, CancellationToken cancellation)
     {
         var claim = await ClaimAsync(id, cancellation);
         RequireVersion(claim, request.RowVersion);
@@ -33,7 +33,7 @@ public sealed class ClaimsService(IClaimsRepository repository, TimeProvider clo
         return Details(claim);
     }
 
-    public async Task<ClaimDetails> PayAsync(Guid id, Payment request, CancellationToken cancellation)
+    public async Task<ClaimDetails> PayAsync(long id, Payment request, CancellationToken cancellation)
     {
         var claim = await ClaimAsync(id, cancellation);
         RequireVersion(claim, request.RowVersion);
@@ -42,19 +42,19 @@ public sealed class ClaimsService(IClaimsRepository repository, TimeProvider clo
         return Details(claim);
     }
 
-    public async Task<IReadOnlyList<HistoryItem>> HistoryAsync(Guid id, CancellationToken cancellation)
+    public async Task<IReadOnlyList<HistoryItem>> HistoryAsync(long id, CancellationToken cancellation)
     {
         await ClaimAsync(id, cancellation);
         return await repository.HistoryAsync(id, cancellation);
     }
 
-    public async Task<IReadOnlyList<DocumentItem>> DocumentsAsync(Guid id, CancellationToken cancellation)
+    public async Task<IReadOnlyList<DocumentItem>> DocumentsAsync(long id, CancellationToken cancellation)
     {
         await ClaimAsync(id, cancellation);
         return await repository.DocumentsAsync(id, cancellation);
     }
 
-    public async Task<DocumentItem> UploadAsync(Guid id, string name, string contentType, byte[] bytes, CancellationToken cancellation)
+    public async Task<DocumentItem> UploadAsync(long id, string name, string contentType, byte[] bytes, CancellationToken cancellation)
     {
         var claim = await ClaimAsync(id, cancellation);
         var document = claim.Attach(name, contentType, bytes, clock.GetUtcNow());
@@ -62,17 +62,17 @@ public sealed class ClaimsService(IClaimsRepository repository, TimeProvider clo
         return new(document.Id, document.Name, document.ContentType, document.SizeBytes, document.UploadedAt);
     }
 
-    public async Task<ClaimDocument> DownloadAsync(Guid id, long documentId, CancellationToken cancellation) =>
+    public async Task<ClaimDocument> DownloadAsync(long id, long documentId, CancellationToken cancellation) =>
         await repository.DownloadAsync(id, documentId, cancellation)
         ?? throw new ClaimNotFoundException("Document not found for this claim.");
 
-    public async Task<IReadOnlyList<MessageItem>> MessagesAsync(Guid id, CancellationToken cancellation)
+    public async Task<IReadOnlyList<MessageItem>> MessagesAsync(long id, CancellationToken cancellation)
     {
         await ClaimAsync(id, cancellation);
         return await repository.MessagesAsync(id, cancellation);
     }
 
-    public async Task<MessageItem> QueueAsync(Guid id, MessageDraft request, CancellationToken cancellation)
+    public async Task<MessageItem> QueueAsync(long id, MessageDraft request, CancellationToken cancellation)
     {
         var claim = await ClaimAsync(id, cancellation);
         var message = claim.QueueMessage(RequiredText(request.Subject), RequiredText(request.Body), clock.GetUtcNow());
@@ -80,7 +80,7 @@ public sealed class ClaimsService(IClaimsRepository repository, TimeProvider clo
         return new(message.Id, message.Recipient, message.Subject, message.Body, message.CreatedAt);
     }
 
-    private async Task<Claim> ClaimAsync(Guid id, CancellationToken cancellation) =>
+    private async Task<Claim> ClaimAsync(long id, CancellationToken cancellation) =>
         await repository.FindAsync(id, cancellation) ?? throw new ClaimNotFoundException("Claim not found.");
 
     private static void RequireVersion(Claim claim, byte[] version)

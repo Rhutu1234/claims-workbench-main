@@ -51,8 +51,6 @@ app.MapFallback("/api/{**path}", () => Results.Problem(statusCode: 404, title: "
 app.MapFallbackToFile("index.html");
 await app.RunAsync();
 
-public partial class Program;
-
 file sealed class ClaimsExceptionHandler : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)

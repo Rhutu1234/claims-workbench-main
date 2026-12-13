@@ -19,7 +19,7 @@ type Tab = 'Overview' | 'Activity' | 'Documents' | 'Repairer';
 export class ClaimDetail {
   private readonly api = inject(ClaimsApi);
   private readonly dialog = inject(MatDialogRef<ClaimDetail, boolean>);
-  private readonly data = inject<{ id: string; number: string }>(MAT_DIALOG_DATA);
+  private readonly data = inject<{ id: number; number: string }>(MAT_DIALOG_DATA);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly icon = { ArrowDownToLine, ArrowRight, CarFront, Clock3, FilePlus, FileText, House, Send, Wallet, X };
   readonly title = this.data.number;

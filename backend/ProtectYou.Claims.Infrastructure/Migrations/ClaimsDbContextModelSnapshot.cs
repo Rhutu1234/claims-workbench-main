@@ -24,8 +24,11 @@ namespace ProtectYou.Claims.Infrastructure.Migrations
 
             modelBuilder.Entity("ProtectYou.Claims.Domain.Claim", b =>
                 {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<decimal>("ApprovedAmount")
                         .HasPrecision(18, 2)
@@ -55,8 +58,8 @@ namespace ProtectYou.Claims.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int>("PolicyId")
-                        .HasColumnType("int");
+                    b.Property<long>("PolicyId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Priority")
                         .IsRequired()
@@ -93,7 +96,7 @@ namespace ProtectYou.Claims.Infrastructure.Migrations
 
                     b.HasIndex("PolicyId");
 
-                    b.HasIndex("UpdatedAt", "Id");
+                    b.HasIndex("UpdatedAt");
 
                     b.ToTable("Claims", t =>
                         {
@@ -109,8 +112,8 @@ namespace ProtectYou.Claims.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<Guid>("ClaimId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<long>("ClaimId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("ContentType")
                         .IsRequired()
@@ -159,8 +162,8 @@ namespace ProtectYou.Claims.Infrastructure.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
-                    b.Property<Guid>("ClaimId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<long>("ClaimId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("FromStatus")
                         .HasMaxLength(24)
@@ -193,11 +196,11 @@ namespace ProtectYou.Claims.Infrastructure.Migrations
 
             modelBuilder.Entity("ProtectYou.Claims.Domain.Claimant", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("bigint");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -221,14 +224,14 @@ namespace ProtectYou.Claims.Infrastructure.Migrations
 
             modelBuilder.Entity("ProtectYou.Claims.Domain.Policy", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("bigint");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<int>("ClaimantId")
-                        .HasColumnType("int");
+                    b.Property<long>("ClaimantId")
+                        .HasColumnType("bigint");
 
                     b.Property<decimal>("CoverageLimit")
                         .HasPrecision(18, 2)
@@ -279,8 +282,8 @@ namespace ProtectYou.Claims.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
-                    b.Property<Guid>("ClaimId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<long>("ClaimId")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
