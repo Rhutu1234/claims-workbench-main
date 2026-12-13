@@ -107,6 +107,7 @@ The API uses HTTP 400 for invalid fields or domain values, 404 for missing recor
 
 ```bash
 dotnet test
+npm --prefix client test
 npm --prefix client run build
 ```
 
