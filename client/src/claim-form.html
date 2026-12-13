@@ -1,0 +1,42 @@
+<div class="create-modal">
+  <header class="drawer-header">
+    <div><h2 tabindex="-1">New claim</h2><p>Register an incident against an existing policy.</p></div>
+    <button type="button" class="icon-button" aria-label="Close new claim" [disabled]="busy()" (click)="dialog.close()">
+      <lucide-icon [img]="closeIcon" [size]="22"></lucide-icon>
+    </button>
+  </header>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="create-form" [attr.aria-busy]="busy()">
+    @if (error()) { <div class="notice error" role="alert">{{ error() }}</div> }
+    <label>Policy and claimant<select formControlName="policyId" required>
+      <option [ngValue]="0">Select a policy</option>
+      @if (policies(); as choices) {
+        @if (choices.state === 'ready') {
+          @for (policy of choices.data; track policy.id) {
+            <option [ngValue]="policy.id">{{ policy.number }} · {{ policy.claimant }} · {{ policy.type }}</option>
+          }
+        } @else if (choices.state === 'loading') { <option disabled>Loading policies…</option> }
+      }
+    </select></label>
+    @if (policies(); as choices) { @if (choices.state === 'error') {
+      <div class="notice error" role="alert">{{ choices.message }}
+        <button class="text-button" type="button" (click)="reloadPolicies()">Retry policies</button>
+      </div>
+    } }
+    <label>Incident title<input formControlName="title" maxlength="120" required></label>
+    <div class="form-columns">
+      <label>Incident date<input formControlName="incidentDate" type="date" [attr.min]="selectedPolicy()?.effectiveDate || null" [attr.max]="maxDate()" required></label>
+      <label>Claimed amount {{ selectedPolicy() ? '(' + selectedPolicy()?.currency + ')' : '' }}
+        <input formControlName="claimedAmount" type="number" min="0.01" step="0.01" required>
+      </label>
+    </div>
+    <label>Description<textarea formControlName="description" rows="3" maxlength="2500" required></textarea></label>
+    <div class="form-columns">
+      <label>Priority<select formControlName="priority"><option value="Normal">Normal</option><option value="High">High</option></select></label>
+      <label>Repairer (optional)<input formControlName="repairer" maxlength="120"></label>
+    </div>
+    <div class="form-actions">
+      <button class="secondary" type="button" [disabled]="busy()" (click)="dialog.close()">Cancel</button>
+      <button class="primary" type="submit" [disabled]="busy()">{{ busy() ? 'Creating…' : 'Create claim' }}</button>
+    </div>
+  </form>
+</div>

@@ -6,7 +6,7 @@ This journal records moments when implementation judgment or human review change
 
 ### 1. Corrected dashboard "Outstanding exposure" aggregation
 
-**AI output:** An initial dashboard implementation could have summed claimed or approved values without separating market currencies.
+**AI output:** AI initially generated a dashboard aggregation that summed claim amounts across markets without grouping by currency.
 
 **My correction:** I kept `Outstanding` as a first-class domain value of `ApprovedAmount - PaidAmount`, clamped to zero. I then changed the SQL projection to aggregate it only for approved claims, group by policy market, and map each market to its declared currency. The total no longer mixes currencies: the API returns a separate SGD, MYR, THB, HKD, AUD, or NZD entry. The repository implementation is in [ClaimsRepository.cs](backend/ProtectYou.Claims.Infrastructure/ClaimsRepository.cs), and the domain rule is in [Claims.cs](backend/ProtectYou.Claims.Domain/Claims.cs).
 
@@ -16,7 +16,7 @@ This journal records moments when implementation judgment or human review change
 
 ### 2. Refined domain status transitions
 
-**AI output:** A broad, linear status model was initially plausible, but it allowed claims to close or move into approval without an appropriate predecessor or repairer context.
+**AI output:** AI's first status model used broad, linear transitions and allowed claims to close or enter approval without enforcing the required predecessor state or repairer context.
 
 **My correction:** I modeled transitions as allowed only from the current aggregate state. `Submitted` can move to `UnderReview`; a claim assigned to a repairer can move from `UnderReview` to `AwaitingRepairer`; approval and decline require a decision note, and closure is restricted to declined or fully paid approved claims. Submitted claims with no repairer cannot enter the repairer state. Validation mutates the aggregate only after all transition rules pass, so invalid writes leave status and history untouched.
 
@@ -26,7 +26,7 @@ This journal records moments when implementation judgment or human review change
 
 ### 3. Structured API contracts and write concurrency
 
-**AI output:** The API could have accepted loosely shaped status and payment requests and treated stale updates as ordinary saves.
+**AI output:** AI's first API pass accepted status and payment updates without requiring a concurrency token, so a stale edit could be saved as if it were current.
 
 **My correction:** I introduced explicit application records for create, status, payment, and repairer-message commands. Status and payment writes require the base64 `rowVersion` returned with claim details; SQL Server's EF Core rowversion is compared again during saves. Mutating use cases validate first, and one `SaveAsync` call persists the claim change and activity together. The API maps domain and concurrency failures to HTTP 400 or 409 with ProblemDetails instead of leaking implementation exceptions.
 
@@ -36,7 +36,7 @@ This journal records moments when implementation judgment or human review change
 
 ### 4. Kept document storage and local repairer messaging appropriately scoped
 
-**AI output:** It was tempting to add a real external document store or sender in the demo.
+**AI output:** AI's implementation stored document bytes and metadata in SQL Server and queued repairer messages locally; those boundaries were not initially explicit as prototype-only behavior.
 
 **My correction:** I kept PDF/JPEG/PNG bytes and metadata in SQL Server in the same claim aggregate transaction. Repairer messages remain explicitly local outbox records because the demo has no authenticated sender or delivery provider. This is documented as a prototype boundary, not represented as a successful external delivery.
 
@@ -52,4 +52,18 @@ This journal records moments when implementation judgment or human review change
 
 **Why it matters:** Demo and submitted claims follow one numbering convention, and database identity generation keeps claim IDs consistent without caller-supplied values.
 
-**Evidence:** [Claims.cs](backend/ProtectYou.Claims.Domain/Claims.cs), [DemoData.cs](backend/ProtectYou.Claims.Infrastructure/DemoData.cs), and [WorkflowTests.cs](backend/ProtectYou.Claims.Tests/WorkflowTests.cs). The fixed claim-number reference was also removed from [walkthrough.md](docs/walkthrough.md).
+**Evidence:** [Claims.cs](backend/ProtectYou.Claims.Domain/Claims.cs), [DemoData.cs](backend/ProtectYou.Claims.Infrastructure/DemoData.cs), and [WorkflowTests.cs](backend/ProtectYou.Claims.Tests/WorkflowTests.cs).
+
+### 6. Matched the claim form template structure to claim detail
+
+**AI output:** The first `ClaimForm` component kept its full template inline in `claim-form.ts`, while `ClaimDetail` already used a separate `claim-detail.html` template.
+
+**My correction:** I moved the form markup into `claim-form.html` and configured the component to load it with `templateUrl`. The form fields, bindings, validation, and submit behavior stayed unchanged; the template now follows the same organization as claim detail.
+
+**Why it matters:** Keeping component logic and markup separate makes both workflows easier to maintain and gives the Angular components a consistent structure.
+
+**Evidence:** [claim-form.ts](client/src/claim-form.ts), [claim-form.html](client/src/claim-form.html), and [claim-detail.html](client/src/claim-detail.html). The Angular production build passed after the extraction.
+
+## Reflection: Impact on Delivery Pace & Quality
+
+AI accelerated delivery by scaffolding EF Core entity configurations, ProblemDetails middleware, Angular Signal components, and initial xUnit test fixtures, leaving more time to focus on domain invariants and concurrency edge cases. Its output also risked quality: early approaches favored happy-path CRUD, UI-only validation, and mixed-currency totals. I mitigated those risks by keeping business rules in the domain and verifying persistence and workflow behavior with integration tests in [WorkflowTests.cs](backend/ProtectYou.Claims.Tests/WorkflowTests.cs). The tests exercise important constraints such as status transitions, payment limits, concurrency, and exposure by currency. Human review of API contracts and frontend conflict handling helped ensure the generated scaffolding remained consistent with those rules.

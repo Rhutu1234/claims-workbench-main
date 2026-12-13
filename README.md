@@ -51,6 +51,8 @@ Use [http://localhost:3000](http://localhost:3000) for the workbench and [http:/
 
 A modular monolith keeps the adjuster workflow and audit trail in one deployment and one database transaction. The application layer depends on Domain and defines the interface implemented by Infrastructure. SQL Server gives the policy and claim records relational constraints, exact decimal amounts, and native concurrency tokens. Angular gives the frontend typed, cancellable reads and local form state without an application-wide store.
 
+Claim submission, status changes, payments, and document attachment are synchronous transactional operations because the adjuster expects immediate confirmation and an updated claim state. A repairer message is an asynchronous workflow in the production direction: the prototype writes it as a local outbox record immediately, while a future durable worker would deliver it in the background with retries and deduplication. EF Core keeps each status/payment/history change in one transaction, stale writes return `409 Conflict` with the latest details reloaded, and the Angular UI exposes loading states, API `400`/`404`/`409` ProblemDetails, and retryable error states without blocking independent reads.
+
 ### Architecture Decision Records
 
 **ADR-001: ASP.NET Core for the backend**
@@ -108,7 +110,7 @@ dotnet test
 npm --prefix client run build
 ```
 
-See the [walkthrough](docs/walkthrough.md) and [AI working journal](AI_Working_JOURNAL.md).
+See the [AI working journal](AI_Working_JOURNAL.md).
 
 ## What I'd Tackle Next
 
