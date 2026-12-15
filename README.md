@@ -22,7 +22,13 @@ npm --prefix client run build
 
 ### SQL Server LocalDB
 
-The default [appsettings.json](backend/ProtectYou.Claims.Api/appsettings.json) uses Windows SQL Server LocalDB. Start LocalDB and run the API:
+The default [appsettings.json](backend/ProtectYou.Claims.Api/appsettings.json) uses your SQL Server DB Connection String. 
+```powershell
+"ConnectionStrings": {
+    "Claims": "<YOUR_CONNECTION_STRING>"
+  }
+```
+Start LocalDB and run the API:
 
 ```powershell
 sqllocaldb start MSSQLLocalDB
