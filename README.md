@@ -22,14 +22,14 @@ npm --prefix client run build
 
 ### SQL Server LocalDB
 
-The default [appsettings.json](backend/ProtectYou.Claims.Api/appsettings.json) uses your SQL Server DB Connection String. 
+The default [appsettings.json](backend/ProtectYou.Claims.Api/appsettings.json) uses your Local SQL Server / SQL Server DB Connection String. 
 ```powershell
 "ConnectionStrings": {
     "Claims": "<YOUR_CONNECTION_STRING>"
   }
 ```
-Start LocalDB and run the API:
-
+Start LocalDB / Deployed DB and run the API:
+Below SQL Server Start command for the LocalDB.
 ```powershell
 sqllocaldb start MSSQLLocalDB
 dotnet run --project backend/ProtectYou.Claims.Api --urls http://localhost:3000
